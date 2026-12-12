@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Z-Durka Loading Screen</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #050505;
+            color: #ffffff;
+        }
+
+        /* ---------- фон: слайдер больше экрана, двигается скриптом ---------- */
+        .bg-slider {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            will-change: transform;
+            transform: scale(1.14);
+        }
+
+        .bg-slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+            opacity: 0;
+            transition: opacity 1.5s ease-in-out;
+        }
+
+        .bg-slide.active {
+            opacity: 1;
+        }
+
+        /* затемнение: центр чуть темнее для читаемости текста, края - сильнее */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.35) 45%, rgba(0,0,0,0.8) 100%);
+            z-index: 2;
+        }
+
+        /* ---------- всё содержимое по центру экрана ---------- */
+        .stage {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 3;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 0 24px;
+            will-change: transform;
+        }
+
+        .stage-inner {
+            width: min(680px, 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .server-title {
+            font-family: 'Chakra Petch', sans-serif;
+            text-transform: uppercase;
+            font-size: clamp(4rem, 11vw, 9rem);
+            font-weight: 700;
+            letter-spacing: 2px;
+            line-height: 1;
+            margin-bottom: 22px;
+            text-shadow: 0 0 30px rgba(0, 0, 0, 0.9);
+        }
+
+        .red-z {
+            color: #ff0000;
+            text-shadow: 0 0 25px rgba(255, 0, 0, 0.8);
+        }
+
+        .white-durka {
+            color: #ffffff;
+            text-shadow: 0 0 15px rgba(255, 255, 255, 0.5);
+        }
+
+        .tips-container {
+            min-height: 70px;
+            margin-bottom: 38px;
+            color: #d0d0d0;
+            font-size: 1.15rem;
+            font-style: italic;
+            text-shadow: 0 2px 6px rgba(0,0,0,0.9);
+            opacity: 1;
+            transition: opacity 0.5s ease;
+            max-width: 90%;
+        }
+
+        .tips-title {
+            color: #ff2a2a;
+            font-weight: bold;
+            font-style: normal;
+            margin-bottom: 6px;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+        }
+
+        .loading-wrapper {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1.05rem;
+            color: #e8e8e8;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.9);
+            font-weight: 500;
+        }
+
+        .status-text {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 85%;
+            text-align: left;
+        }
+
+        .progress-percentage {
+            color: #ff2a2a;
+            font-weight: 700;
+        }
+
+        .progress-line-container {
+            width: 100%;
+            height: 6px;
+            background-color: rgba(255, 255, 255, 0.18);
+            border-radius: 3px;
+            overflow: hidden;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+        }
+
+        .progress-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #b30000, #ff2a2a);
+            border-radius: 3px;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px rgba(255, 42, 42, 0.9);
+        }
+
+        /* ---------- плеер: название трека и переключение ---------- */
+        .player {
+            width: 100%;
+            margin-top: 26px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .player-buttons {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .player-btn {
+            flex: none;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 50%;
+            background-color: rgba(0, 0, 0, 0.45);
+            color: #ffffff;
+            cursor: pointer;
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .player-btn:hover, .player-btn:focus-visible {
+            background-color: #b30000;
+            border-color: #ff2a2a;
+            outline: none;
+        }
+
+        .player-btn svg {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+        }
+
+        .player-btn.main {
+            width: 48px;
+            height: 48px;
+        }
+
+        .player-btn.main svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        /* на кнопке паузы видна только одна из двух иконок */
+        .player-btn .icon-pause, .player-btn.playing .icon-play { display: none; }
+        .player-btn.playing .icon-pause { display: block; }
+
+        .seek-row {
+            width: 420px;
+            max-width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.85rem;
+            color: #d0d0d0;
+            font-variant-numeric: tabular-nums;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.9);
+        }
+
+        .seek-time { flex: none; width: 36px; }
+        #time-now { text-align: right; }
+        #time-total { text-align: left; }
+
+        .seek {
+            --fill: 0%;
+            -webkit-appearance: none;
+            appearance: none;
+            flex: 1;
+            min-width: 0;
+            height: 20px;
+            background: transparent;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .seek::-webkit-slider-runnable-track {
+            height: 4px;
+            border-radius: 2px;
+            background: linear-gradient(90deg, #ffffff var(--fill), rgba(255, 255, 255, 0.25) var(--fill));
+        }
+
+        .seek::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            margin-top: -5px;
+            border-radius: 50%;
+            background: #ffffff;
+        }
+
+        .seek:hover::-webkit-slider-thumb, .seek:focus-visible::-webkit-slider-thumb {
+            background: #ff2a2a;
+        }
+
+        .track-info {
+            width: 420px;
+            max-width: 100%;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.9);
+        }
+
+        .track-title, .track-artist {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .track-title {
+            color: #ffffff;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .track-artist {
+            color: #b8b8b8;
+            font-size: 0.9rem;
+            margin-top: 2px;
+        }
+
+        .credits {
+            position: absolute;
+            bottom: 28px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            color: #9a9a9a;
+            font-size: 0.95rem;
+            font-weight: 500;
+            z-index: 4;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.9);
+            letter-spacing: 0.5px;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-slider" id="bg-slider">
+        <div id="slide1" class="bg-slide active" style="background-image: url('picture/main1.png');"></div>
+        <div id="slide2" class="bg-slide"></div>
+    </div>
+    <div class="overlay"></div>
+
+    <audio id="bg-music" preload="auto"></audio>
+
+    <div class="stage" id="stage">
+        <div class="stage-inner">
+            <h1 class="server-title"><span class="red-z">Z</span><span class="white-durka">-Durka</span></h1>
+
+            <div class="tips-container" id="tips-container">
+                <div class="tips-title">Интересный факт:</div>
+                <div id="tip-text">Добро пожаловать на сервер. Подключение...</div>
+            </div>
+
+            <div class="loading-wrapper">
+                <div class="status-row">
+                    <div id="status" class="status-text">Подключение к серверу...</div>
+                    <div id="percentage" class="progress-percentage">0%</div>
+                </div>
+                <div class="progress-line-container">
+                    <div id="progress" class="progress-bar"></div>
+                </div>
+            </div>
+
+            <div class="player" id="player">
+                <div class="track-info">
+                    <div id="track-title" class="track-title"></div>
+                    <div id="track-artist" class="track-artist"></div>
+                </div>
+                <div class="seek-row">
+                    <span id="time-now" class="seek-time">0:00</span>
+                    <input type="range" class="seek" id="seek" min="0" max="0" step="1" value="0" aria-label="Перемотка">
+                    <span id="time-total" class="seek-time">0:00</span>
+                </div>
+                <div class="player-buttons">
+                    <button type="button" class="player-btn" id="track-prev" aria-label="Предыдущая песня">
+                        <svg viewBox="0 0 24 24"><path d="M6 5h2.5v14H6zM19 5v14L9.5 12z"/></svg>
+                    </button>
+                    <button type="button" class="player-btn main" id="track-toggle" aria-label="Играть">
+                        <svg class="icon-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>
+                        <svg class="icon-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+                    </button>
+                    <button type="button" class="player-btn" id="track-next" aria-label="Следующая песня">
+                        <svg viewBox="0 0 24 24"><path d="M15.5 5H18v14h-2.5zM5 5v14l9.5-7z"/></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="credits">By: xabalniy </div>
+
+<script>
+      
+/* ============================================================
+   МУЗЫКА (Улучшенная версия)
+   ============================================================ */
+const audio = document.getElementById('bg-music');
+audio.volume = 0.1;
+
+// Чтобы добавить песню: положите файл в папку music и допишите строку сюда.
+// file - имя файла точь-в-точь (с пробелами и большими буквами), title и artist - что показать на экране.
+const tracks = [
+    { file: 'Soundgarden - Black Hole Sun.mp3', title: 'Black Hole Sun', artist: 'Soundgarden' },
+    { file: 'System Of A Down - Chop Suey! (Official HD Video).mp3', title: 'Chop Suey!', artist: 'System Of A Down' },
+    { file: 'System Of A Down - I-E-A-I-A-I-O (Official Audio).mp3', title: 'I-E-A-I-A-I-O', artist: 'System Of A Down' },
+    { file: 'System Of A Down - Lonely Day (Official HD Video).mp3', title: 'Lonely Day', artist: 'System Of A Down' },
+    { file: 'System Of A Down - Sugar.mp3', title: 'Sugar', artist: 'System Of A Down' },
+    { file: 'System Of A Down - Toxicity (Official HD Video).mp3', title: 'Toxicity', artist: 'System Of A Down' },
+    { file: 'System of a Down - Aerials .mp3', title: 'Aerials', artist: 'System Of A Down' }
+];
+
+const trackTitle = document.getElementById('track-title');
+const trackArtist = document.getElementById('track-artist');
+
+// Перемешивание Фишера — Йейтса
+for (let i = tracks.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [tracks[i], tracks[j]] = [tracks[j], tracks[i]];
+}
+
+let trackIndex = 0;
+let audioUnlocked = false;
+let failedInRow = 0;
+let userPaused = false;   // игрок сам нажал паузу - автозапуск не должен её снимать
+
+const unlockEvents = ['pointerdown', 'keydown', 'touchstart'];
+
+function removeUnlockListeners() {
+    unlockEvents.forEach(ev => document.removeEventListener(ev, unlockAudio));
+    window.removeEventListener('load', tryPlay);
+}
+
+function loadTrack(i) {
+    trackIndex = (i + tracks.length) % tracks.length;
+    const track = tracks[trackIndex];
+
+    trackTitle.innerText = track.title;
+    trackArtist.innerText = track.artist;
+    if ('mediaSession' in navigator && window.MediaMetadata) {
+        navigator.mediaSession.metadata = new MediaMetadata({ title: track.title, artist: track.artist });
+    }
+
+    audio.src = 'music/' + encodeURIComponent(track.file);
+    audio.load();
+}
+
+// Ручное переключение: step = 1 - следующая песня, -1 - предыдущая
+function switchTrack(step) {
+    failedInRow = 0;
+    userPaused = false;
+    loadTrack(trackIndex + step);
+    tryPlay();
+}
+
+function tryPlay() {
+    if (userPaused || failedInRow >= tracks.length || !audio.paused) return;
+
+    const p = audio.play();
+    if (p !== undefined) {
+        p.then(() => {
+            failedInRow = 0; // Трек успешно заиграл — сбрасываем счётчик ошибок
+            if (!audioUnlocked) {
+                audioUnlocked = true;
+                removeUnlockListeners(); // Убираем лишние слушатели с документа
+            }
+        }).catch(() => {
+            // Автозапуск заблокирован браузером — ждём действия пользователя
+        });
+    }
+}
+
+function unlockAudio(e) {
+    if (audioUnlocked) return;
+    // кнопки плеера запускают музыку сами, иначе первый клик по "играть" тут же поставил бы паузу
+    if (document.getElementById('player').contains(e.target)) return;
+    tryPlay();
+}
+
+// Вызывается из функций GMod — каждый их вызов ещё раз пробует запустить музыку
+function startMusic() {
+    if (audioUnlocked) return;
+    tryPlay();
+}
+
+// Пауза / продолжить
+function setPaused(paused) {
+    userPaused = paused;
+    if (paused) {
+        audio.pause();
+    } else {
+        failedInRow = 0;
+        tryPlay();
+    }
+}
+
+const toggleBtn = document.getElementById('track-toggle');
+toggleBtn.addEventListener('click', () => setPaused(!audio.paused));
+
+function showPlayState() {
+    toggleBtn.classList.toggle('playing', !audio.paused);
+    toggleBtn.setAttribute('aria-label', audio.paused ? 'Играть' : 'Пауза');
+}
+['play', 'pause', 'emptied'].forEach(ev => audio.addEventListener(ev, showPlayState));
+
+// Перемотка: пока ползунок тянут, он показывает выбранное время, а песня перематывается при отпускании
+const seek = document.getElementById('seek');
+const timeNow = document.getElementById('time-now');
+const timeTotal = document.getElementById('time-total');
+let seekDragging = false;
+
+function formatTime(sec) {
+    sec = Math.floor(sec);
+    return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+}
+
+function showSeekValue() {
+    const max = Number(seek.max);
+    timeNow.innerText = formatTime(Number(seek.value));
+    seek.style.setProperty('--fill', (max > 0 ? seek.value / max * 100 : 0) + '%');
+}
+
+function showTime() {
+    const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
+    seek.max = Math.floor(duration);
+    timeTotal.innerText = formatTime(duration);
+    if (seekDragging) return;
+    seek.value = Math.floor(audio.currentTime);
+    showSeekValue();
+}
+['timeupdate', 'durationchange', 'emptied', 'seeked'].forEach(ev => audio.addEventListener(ev, showTime));
+
+seek.addEventListener('pointerdown', () => { seekDragging = true; });
+['pointerup', 'pointercancel'].forEach(ev =>
+    window.addEventListener(ev, () => setTimeout(() => { seekDragging = false; }, 0))
+);
+seek.addEventListener('input', showSeekValue);
+seek.addEventListener('change', () => { audio.currentTime = Number(seek.value); });
+
+document.getElementById('track-prev').addEventListener('click', () => switchTrack(-1));
+document.getElementById('track-next').addEventListener('click', () => switchTrack(1));
+
+// Мультимедийные клавиши клавиатуры. На экране загрузки GMod мышь в страницу не передаётся,
+// поэтому там кнопки не нажать, а эти клавиши могут сработать.
+if ('mediaSession' in navigator) {
+    navigator.mediaSession.setActionHandler('previoustrack', () => switchTrack(-1));
+    navigator.mediaSession.setActionHandler('nexttrack', () => switchTrack(1));
+    navigator.mediaSession.setActionHandler('play', () => setPaused(false));
+    navigator.mediaSession.setActionHandler('pause', () => setPaused(true));
+}
+
+// Следующий трек по окончании текущего
+audio.addEventListener('ended', () => {
+    loadTrack(trackIndex + 1);
+    tryPlay();
+});
+
+// Если файл не найден или повреждён — пробуем следующий
+audio.addEventListener('error', () => {
+    failedInRow++;
+    if (failedInRow >= tracks.length) {
+        console.warn('Музыка: ни один из треков не удалось загрузить.');
+        removeUnlockListeners();
+        return;
+    }
+    loadTrack(trackIndex + 1);
+    tryPlay();
+});
+
+// Когда трек подгрузился — пробуем запустить
+audio.addEventListener('canplay', tryPlay);
+
+// Слушаем первое действие игрока для снятия блокировки автозапуска
+unlockEvents.forEach(ev => 
+    document.addEventListener(ev, unlockAudio, { passive: true })
+);
+window.addEventListener('load', tryPlay);
+
+// Запуск
+loadTrack(0);
+
+        /* ============================================================
+           ФОН: медленный дрейф сам по себе + сдвиг за мышкой (как в GTA 4)
+           ============================================================ */
+        const slider = document.getElementById('bg-slider');
+        const stage = document.getElementById('stage');
+
+        let mouseX = 0, mouseY = 0;      // цель, от -1 до 1
+        let smoothX = 0, smoothY = 0;    // сглаженное значение
+
+        window.addEventListener('mousemove', (e) => {
+            mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+            mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+        });
+
+        function animateBackground(now) {
+            const t = now / 1000;
+            const W = window.innerWidth;
+            const H = window.innerHeight;
+
+            smoothX += (mouseX - smoothX) * 0.04;                // плавное догоняние
+            smoothY += (mouseY - smoothY) * 0.04;
+
+            // автоматический медленный дрейф и лёгкое "дыхание" масштаба
+            const driftX = Math.sin(t * 0.12) * 0.022 * W;
+            const driftY = Math.cos(t * 0.09) * 0.014 * H;
+            const scale = 1.14 + Math.sin(t * 0.05) * 0.015;
+
+            // картинка уходит против движения мыши
+            const x = driftX - smoothX * 0.035 * W;
+            const y = driftY - smoothY * 0.030 * H;
+
+            slider.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) scale(' + scale.toFixed(4) + ')';
+
+            // текст чуть двигается в другую сторону - даёт глубину
+            stage.style.transform = 'translate3d(' + (smoothX * 6).toFixed(1) + 'px,' + (smoothY * 4).toFixed(1) + 'px,0)';
+
+            requestAnimationFrame(animateBackground);
+        }
+        requestAnimationFrame(animateBackground);
+
+        /* ============================================================
+           СМЕНА КАРТИНОК
+           ============================================================ */
+        const images = [
+            'picture/main1.png', 'picture/main2.png', 'picture/main3.png',
+            'picture/main4.png', 'picture/main5.png', 'picture/main6.png',
+            'picture/main7.png', 'picture/main8.png', 'picture/main9.png',
+            'picture/main10.png'
+        ];
+
+        let currentIndex = 0;
+        let activeSlideNum = 1;
+
+        function preload(src) { const im = new Image(); im.src = src; }
+        preload(images[1]);
+
+        setInterval(() => {
+            currentIndex = (currentIndex + 1) % images.length;
+
+            const currentSlide = document.getElementById('slide' + activeSlideNum);
+            activeSlideNum = activeSlideNum === 1 ? 2 : 1;
+            const nextSlide = document.getElementById('slide' + activeSlideNum);
+
+            nextSlide.style.backgroundImage = "url('" + images[currentIndex] + "')";
+            nextSlide.classList.add('active');
+            currentSlide.classList.remove('active');
+
+            preload(images[(currentIndex + 1) % images.length]);
+        }, 10000);
+
+        /* ============================================================
+           ФАКТЫ
+           ============================================================ */
+        const zCityTips = [
+            "Z-Durka появилась ещё в октябре 2025 года как локалка",
+            "В режиме ДБД убийца бессмертен, не пытайтесь его убить",
+            "Мы проводим крутые ивенты почти каждый день",
+            "Качез не раздает патроны (наверное)",
+            "В нашем дискорд сервере возможно есть фури фембойчики",
+            "Никому не доверяй",
+            "Раньше здесь был мат",
+            "Тут был Зикерс",
+            "Кто прочитал тот тот который тот",
+            "привет",
+            "я сошёл с ума пытаясь пофиксить вайбкод",
+            "попробуйте City67",
+            "ненавижу html",
+            "я считаю что лост фронт слишком зафоршен",
+            "пижма не посмотрел стесняшку"
+        ];
+
+        let currentTipIndex = Math.floor(Math.random() * zCityTips.length);
+        const tipContainer = document.getElementById('tips-container');
+        const tipTextElement = document.getElementById('tip-text');
+
+        tipTextElement.innerText = zCityTips[currentTipIndex];
+
+        setInterval(() => {
+            tipContainer.style.opacity = 0;
+
+            setTimeout(() => {
+                let newIndex;
+                do {
+                    newIndex = Math.floor(Math.random() * zCityTips.length);
+                } while (newIndex === currentTipIndex);
+
+                currentTipIndex = newIndex;
+                tipTextElement.innerText = zCityTips[currentTipIndex];
+                tipContainer.style.opacity = 1;
+            }, 500);
+        }, 5000);
+
+        /* ============================================================
+           ФУНКЦИИ, КОТОРЫЕ ВЫЗЫВАЕТ GARRY'S MOD
+           ============================================================ */
+        let totalFiles = 0;
+        let neededFiles = 0;
+
+        function updateProgress() {
+            if (totalFiles === 0) return;
+
+            let downloaded = totalFiles - neededFiles;
+            let percent = Math.round((downloaded / totalFiles) * 100);
+
+            percent = Math.min(Math.max(percent, 0), 100);
+
+            document.getElementById('progress').style.width = percent + '%';
+            document.getElementById('percentage').innerText = percent + '%';
+        }
+
+        function GameDetails(servername, serverurl, mapname, maxplayers, steamid, gamemode, volume, language) {
+            startMusic();
+        }
+
+        function DownloadingFile(fileName) {
+            document.getElementById('status').innerText = 'Загрузка: ' + fileName;
+            startMusic();
+        }
+
+        function SetStatusChanged(status) {
+            document.getElementById('status').innerText = status;
+            startMusic();
+        }
+
+        function SetFilesTotal(total) {
+            totalFiles = Math.max(totalFiles, total);
+            updateProgress();
+            startMusic();
+        }
+
+        function SetFilesNeeded(needed) {
+            neededFiles = needed;
+            updateProgress();
+            startMusic();
+        }
+    </script>
+
+</body>
+</html>
